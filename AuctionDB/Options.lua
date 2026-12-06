@@ -81,9 +81,31 @@ local function build()
     prev = cb
   end
 
+  -- full scan wait (minutes), 1-6
+  local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+  label:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 4, -12)
+  label:SetText("Full scan wait (minutes)")
+  local s = CreateFrame("Frame", nil, panel, "MinimalSliderWithSteppersTemplate")
+  s:SetSize(150, 20)
+  s:SetPoint("LEFT", label, "RIGHT", 8, 0)
+  local function round(v) return math.floor(v + 0.5) end
+  s:Init(ADB.db.scanWait, 1, 6, 5,
+         {[MinimalSliderWithSteppersMixin.Label.Right] = function(v) return tostring(round(v)) end})
+  s:RegisterCallback(MinimalSliderWithSteppersMixin.Event.OnValueChanged,
+                     function(_, v) if round(v) ~= ADB.db.scanWait then ADB:SetOption("scanWait", round(v)) end end, s)
+  s.Slider:HookScript("OnEnter", function(b)
+    GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Full scan wait")
+    GameTooltip:AddLine("How long to wait for the server's full scan data before giving up. Raise it if your scans " ..
+                          "end with \"no scan data after ...\" on a big auction house.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  s.Slider:HookScript("OnLeave", GameTooltip_Hide)
+  refreshers[#refreshers + 1] = function() s:SetValue(ADB.db.scanWait) end
+
   local bug = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
   bug:SetSize(160, 24)
-  bug:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -16)
+  bug:SetPoint("TOPLEFT", label, "BOTTOMLEFT", -4, -20)
   bug:SetText("Log (/ahdb bug)")
   bug:SetScript("OnClick", function() ADB:ShowBug() end)
 

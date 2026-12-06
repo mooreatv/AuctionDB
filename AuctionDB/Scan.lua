@@ -5,7 +5,6 @@ local _, ADB = ...
 
 local SCAN_COOLDOWN = 15 * 60
 local BATCH = 2000
-local WAIT_TIMEOUT = 60
 
 ADB.ahOpen = false
 ADB.scanState = nil -- nil, "waiting" (requested), "reading"
@@ -76,7 +75,7 @@ function ADB:Scan(force)
   self:Fire("SCAN_STATE")
   C_AuctionHouse.ReplicateItems()
   local start = self.scanStart
-  C_Timer.After(WAIT_TIMEOUT, function()
+  C_Timer.After(self.db.scanWait * 60, function()
     if self.scanState == "waiting" and self.scanStart == start then
       self.scanState = nil
       -- a request that got nothing doesn't seem to count for the server: allow another one right away, but only
@@ -85,10 +84,11 @@ function ADB:Scan(force)
       if self.scanFailures == 1 then
         C_CVar.SetCVar(LAST_SCAN_CVAR, previous)
         self:ScheduleReady()
-        self:Print("no scan data after %d s (throttled by the server?), you can try again now", WAIT_TIMEOUT)
+        self:Print("no scan data after %d min (throttled by the server? or raise the full scan wait in " ..
+                     "/ahdb options), you can try again now", self.db.scanWait)
       else
         self.scanFailures = 0
-        self:Print("no scan data after %d s again, next scan in 15 min", WAIT_TIMEOUT)
+        self:Print("no scan data after %d min again, next scan in 15 min", self.db.scanWait)
       end
       self:Fire("SCAN_STATE")
     end
